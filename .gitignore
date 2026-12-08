@@ -1,0 +1,9 @@
+bin/
+obj/
+*.user
+.vs/
+windows/**/data/
+test/*.png
+dist/
+__pycache__/
+*.blend1

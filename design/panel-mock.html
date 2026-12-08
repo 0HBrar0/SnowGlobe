@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SnowGlobe - panel mock</title>
+<style>
+  @font-face { font-family: Fredoka; src: url(../assets/fonts/Fredoka.ttf); font-weight: 300 700; }
+  @font-face { font-family: Nunito; src: url(../assets/fonts/Nunito.ttf); font-weight: 200 1000; }
+  :root { --cream: #fff3df; --dim: #e6c9a4; --ink: #2b1508; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #46546a; font-family: Nunito, "Segoe UI", sans-serif; font-weight: 600; color: var(--cream);
+    padding: 46px 30px 30px; display: flex; gap: 30px; align-items: flex-start; }
+  .U { background: center / 100% 100% no-repeat; }
+  .panel { width: 372px; position: relative; border-radius: 16px; background: url(../art/out/ui/wood.png) center top / 100% auto;
+    box-shadow: 0 0 0 1px #1a0d06, 0 20px 44px rgba(0,0,0,.5); padding-bottom: 26px; text-shadow: 0 1px 2px rgba(20,8,2,.75); }
+  .cap { position: absolute; left: -3%; top: -27px; width: 106%; height: 54px; filter: brightness(1.16); z-index: 5; pointer-events: none; }
+  .floor { position: absolute; left: 0; bottom: -4px; width: 100%; height: 30px; filter: brightness(1.16); transform: scaleY(-1) scaleX(-1); border-radius: 0 0 16px 16px; pointer-events: none; }
+  .top { display: flex; align-items: center; gap: 8px; padding: 22px 14px 8px; font: 600 19px Fredoka; position: relative; z-index: 6; }
+  .top img { width: 34px; height: 34px; margin: -4px 0; }
+  .top .pause { margin-left: auto; }
+  .tag { display: inline-block; background-image: url(../art/out/ui/tag_wood.png); color: var(--cream); font: 600 13px Fredoka; padding: 7px 14px 8px; white-space: nowrap; }
+  .tag.red { background-image: url(../art/out/ui/tag_red.png); }
+  .tag.snow { background-image: url(../art/out/ui/tag_snow.png); color: var(--ink); text-shadow: none; }
+  .hero { position: relative; height: 150px; margin: 0 10px; border-radius: 12px; overflow: hidden;
+    background: url(../art/out/header.png) center 62% / cover; box-shadow: 0 0 0 2px #1a0d06, 0 0 0 4px #7a4a22; }
+  .count { position: absolute; left: 14px; bottom: 7px; display: flex; align-items: baseline; gap: 8px; color: #fff; text-shadow: 0 2px 6px rgba(0,0,20,.7); }
+  .count b { font: 700 46px/0.9 Fredoka; }
+  .count span { font: 500 16px Fredoka; }
+  .garland { display: block; width: 104%; margin: -20px -2% -12px; position: relative; z-index: 3; }
+  .tabs { display: flex; gap: 8px; padding: 0 12px; justify-content: center; }
+  .tabs .tag { flex: 1; text-align: center; font-size: 14px; padding: 8px 0 9px; }
+  .body { padding: 16px 14px 0; }
+  .label { font: 500 14px Fredoka; color: var(--dim); margin: 0 0 6px 3px; }
+  .seg { display: flex; gap: 7px; margin-bottom: 14px; }
+  .seg .tag { flex: 1; text-align: center; font-size: 14px; padding: 9px 0 10px; }
+  .wind { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--dim); margin-bottom: 20px; }
+  .cane { flex: 1; height: 14px; position: relative; background-image: url(../art/out/ui/candy.png); }
+  .cane img { position: absolute; left: 38%; top: -15px; height: 38px; margin-left: -17px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  .gift { background-image: url(../art/out/ui/gift_green.png); height: 50px; display: flex; align-items: center; padding: 0 13px 2px; font: 600 13.5px Fredoka; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  .gift.red { background-image: url(../art/out/ui/gift_red.png); }
+  .gift.wide { background-image: url(../art/out/ui/gift_wide.png); height: 58px; font-size: 17px; position: relative; margin: 0 -4px 6px; padding-left: 22px; }
+  .gift.wide small { font: 600 12px Nunito; opacity: .9; margin-left: 10px; }
+  .gift.wide .s { position: absolute; left: 1%; top: -9px; width: 98%; height: 24px; filter: brightness(1.16); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; margin: 0 -4px 10px; }
+  .hint { font-size: 12.5px; line-height: 1.45; color: var(--dim); padding: 0 3px; }
+  .hint kbd { font: 700 11px Nunito; color: var(--ink); background: #f3e3c6; border-radius: 4px; padding: 1px 6px; text-shadow: none; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 3px; font: 500 15px Fredoka;
+    border-bottom: 1px solid rgba(20,8,2,.6); box-shadow: 0 1px 0 rgba(255,210,160,.08); }
+  .row.last { border: 0; box-shadow: none; }
+  .row small { display: block; font: 600 12px Nunito; color: var(--dim); margin-top: 1px; }
+  .bulb { width: 27px; height: 34px; flex: none; background-image: url(../art/out/ui/bulb_off.png); margin: -4px 4px -4px 0; }
+  .bulb.on { background-image: url(../art/out/ui/bulb_on.png); filter: drop-shadow(0 0 7px rgba(255,170,60,.85)); }
+  .ctl { display: flex; align-items: center; gap: 8px; }
+  .slots { display: flex; gap: 7px; padding: 2px 3px 10px; }
+  .slot { width: 46px; height: 46px; border-radius: 9px; border: 2px dashed rgba(255,225,180,.35); }
+  .slot.on { border: 2px solid #f6b23c; }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--dim); padding: 12px 3px 0; }
+</style>
+</head>
+<body>
+
+<!-- 1: Snow -->
+<div class="panel">
+  <img class="cap" src="../art/out/snow_strip.png" alt="">
+  <div class="top"><img src="../art/out/icon_1024.png" alt="">SnowGlobe<div class="tag U pause">Pause</div></div>
+  <div class="hero"><div class="count"><b>18</b><span>days to Christmas</span></div></div>
+  <img class="garland" src="../art/out/ui/garland.png" alt="">
+  <div class="tabs"><div class="tag U red">Snow</div><div class="tag U">Decorations</div><div class="tag U">Settings</div></div>
+  <div class="body">
+    <div class="label">Snowfall</div>
+    <div class="seg"><div class="tag U">Light</div><div class="tag U snow">Medium</div><div class="tag U">Heavy</div></div>
+    <div class="label">Wind</div>
+    <div class="wind">Calm<div class="cane U"><img src="../art/out/ui/bauble_gold.png" alt=""></div>Gusty</div>
+    <div class="gift wide U"><img class="s" src="../art/out/snow_strip.png" alt="">Shake the snow globe</div>
+    <div class="grid">
+      <div class="gift U">Bury my desktop</div>
+      <div class="gift red U">Freeze the screen</div>
+      <div class="gift red U">Call Santa</div>
+      <div class="gift U">Send the plough</div>
+    </div>
+    <div class="hint">Shake the mouse to do it too. Push the snow on your taskbar with the cursor. Hold <kbd>Shift</kbd> and sweep a drift to roll a snowball. Stack three for a snowman.</div>
+  </div>
+  <img class="floor" src="../art/out/snow_strip.png" alt="">
+</div>
+
+<!-- 2: Decorations -->
+<div class="panel">
+  <img class="cap" src="../art/out/snow_strip.png" alt="">
+  <div class="top"><img src="../art/out/icon_1024.png" alt="">SnowGlobe<div class="tag U pause">Pause</div></div>
+  <div class="hero"><div class="count"><b>18</b><span>days to Christmas</span></div></div>
+  <img class="garland" src="../art/out/ui/garland.png" alt="">
+  <div class="tabs"><div class="tag U">Snow</div><div class="tag U red">Decorations</div><div class="tag U">Settings</div></div>
+  <div class="body" style="padding-top:8px">
+    <div class="row"><div>Fireplace<small>Melts the snow near it</small></div><div class="bulb U on"></div></div>
+    <div class="row"><div>Fairy lights</div>
+      <div class="ctl"><div class="tag U snow">Twinkle</div><div class="tag U">To music</div><div class="bulb U on"></div></div></div>
+    <div class="row"><div>Christmas tree<small>7 baubles, star on top</small></div><div class="tag U">Decorate</div></div>
+    <div class="row"><div>Weather<small>Snow, rain, leaves, fireflies and more</small></div><div class="tag U">Always snow</div></div>
+    <div class="row last" style="padding-bottom:6px"><div>Folder icons</div><div class="tag U">Put the originals back</div></div>
+    <div class="slots"><div class="slot on"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div><div class="slot"></div></div>
+    <div class="row last" style="border-top:1px solid rgba(20,8,2,.6)"><div>Wallpaper</div><div class="tag U">Choose</div></div>
+  </div>
+  <img class="floor" src="../art/out/snow_strip.png" alt="">
+</div>
+
+<!-- 3: Settings -->
+<div class="panel">
+  <img class="cap" src="../art/out/snow_strip.png" alt="">
+  <div class="top"><img src="../art/out/icon_1024.png" alt="">SnowGlobe<div class="tag U pause">Pause</div></div>
+  <div class="hero"><div class="count"><b>18</b><span>days to Christmas</span></div></div>
+  <img class="garland" src="../art/out/ui/garland.png" alt="">
+  <div class="tabs"><div class="tag U">Snow</div><div class="tag U">Decorations</div><div class="tag U red">Settings</div></div>
+  <div class="body" style="padding-top:8px">
+    <div class="row"><div>Pause in fullscreen games and video</div><div class="bulb U on"></div></div>
+    <div class="row"><div>Start with Windows</div><div class="bulb U"></div></div>
+    <div class="row"><div>Sounds<small>Chimes, crackle, soft snow thumps</small></div><div class="bulb U on"></div></div>
+    <div class="row"><div>Santa drops by now and then</div><div class="bulb U on"></div></div>
+    <div class="row"><div>Weather city</div><div class="tag U">Not set</div></div>
+    <div class="row last"><div>Snowball key</div><div class="tag U">Shift</div></div>
+    <div class="foot"><span>Free and open source. Version 1.0</span><div class="tag U red">Quit</div></div>
+  </div>
+  <img class="floor" src="../art/out/snow_strip.png" alt="">
+</div>
+
+</body>
+</html>
