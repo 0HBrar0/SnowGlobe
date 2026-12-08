@@ -157,9 +157,9 @@ def ice_mat(name="ice", base=(0.5, 0.75, 0.98), frost=(0.93, 0.97, 1.0), scale=7
     tex.inputs["Detail"].default_value = 8
     tex.inputs["Roughness"].default_value = 0.7
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.42
+    ramp.color_ramp.elements[0].position = 0.47
     ramp.color_ramp.elements[0].color = (*base, 1)
-    ramp.color_ramp.elements[1].position = 0.68
+    ramp.color_ramp.elements[1].position = 0.74
     ramp.color_ramp.elements[1].color = (*frost, 1)
     nt.links.new(tex.outputs["Fac"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
@@ -178,8 +178,8 @@ def ice_mat(name="ice", base=(0.5, 0.75, 0.98), frost=(0.93, 0.97, 1.0), scale=7
 
 
 def folder_frosted():
-    back = ice_mat("ice_back", (0.2, 0.45, 0.85), (0.7, 0.85, 1.0))
-    front = ice_mat("ice_front", (0.42, 0.7, 0.98), (0.95, 0.98, 1.0))
+    back = ice_mat("ice_back", (0.08, 0.28, 0.75), (0.5, 0.72, 1.0))
+    front = ice_mat("ice_front", (0.2, 0.5, 0.95), (0.85, 0.94, 1.0))
     icy = toy("icicle", (0.75, 0.9, 1.0), 0.05, 1.0)
     icy.node_tree.nodes["Principled BSDF"].inputs["Subsurface Weight"].default_value = 0.6
     icy.node_tree.nodes["Principled BSDF"].inputs["Subsurface Radius"].default_value = (0.3, 0.6, 1.0)

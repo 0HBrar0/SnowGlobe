@@ -368,17 +368,17 @@ public sealed partial class World
     void Relax(Drift d, float dt)
     {
         // powder cannot hold a steep face: it avalanches to its neighbour, and off the ends of the ledge
-        float maxStep = 1.25f * CW, rate = MathF.Min(0.5f, dt * 14f);
-        bool changed = false;
+        float maxStep = 0.72f * CW, rate = MathF.Min(0.5f, dt * 24f);
+        bool changed = false, big = false;
         float[] h = d.H; int n = d.N;
-        for (int pass = 0; pass < 2; pass++)
+        for (int pass = 0; pass < 4; pass++)
         {
             for (int k = 0; k < n - 1; k++)
             {
-                int i = pass == 0 ? k : n - 2 - k;
+                int i = (pass & 1) == 0 ? k : n - 2 - k;
                 float diff = h[i] - h[i + 1];
-                if (diff > maxStep) { float m = (diff - maxStep) * rate; h[i] -= m; h[i + 1] += m; changed = true; }
-                else if (diff < -maxStep) { float m = (-diff - maxStep) * rate; h[i] += m; h[i + 1] -= m; changed = true; }
+                if (diff > maxStep) { float m = (diff - maxStep) * rate; h[i] -= m; h[i + 1] += m; changed = true; if (diff > 4 * maxStep) big = true; }
+                else if (diff < -maxStep) { float m = (-diff - maxStep) * rate; h[i] += m; h[i + 1] -= m; changed = true; if (diff < -4 * maxStep) big = true; }
             }
         }
         if (!d.IsBar)
@@ -387,7 +387,7 @@ public sealed partial class World
             if (h[0] > edge) { float m = (h[0] - edge) * rate; h[0] -= m; EdgeDust(d, d.X - S, m); changed = true; }
             if (h[n - 1] > edge) { float m = (h[n - 1] - edge) * rate; h[n - 1] -= m; EdgeDust(d, d.X + d.Width + S, m); changed = true; }
         }
-        if (changed) d.TouchSlow();
+        if (big) d.Touch(); else if (changed) d.TouchSlow();
     }
 
     float dust;
@@ -422,7 +422,7 @@ public sealed partial class World
                 var d = SurfaceAt(l.X, py - 2, l.Y + l.R * 0.5f, out float sy, out int col);
                 if (d != null)
                 {
-                    Deposit(d, col, l.M, Math.Max(1, (int)(l.R / CW)));
+                    Deposit(d, col, l.M, Math.Max(2, (int)(l.R * 1.7f / CW))); d.Touch();
                     if (!l.Powder)
                     {
                         int n = Math.Clamp((int)(l.M / (26 * S * S)) + 2, 2, 7);

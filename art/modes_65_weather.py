@@ -1,17 +1,29 @@
 # Weather particles: autumn leaves and a cherry petal.
 
 
-def leaf_surface(name, outline, mat, curl, thickness=0.012, cuts=4):
-    """Fill a 2D outline [(x, z)], subdivide it and bend it with curl(x, z) -> y. Returns (object, curl)."""
+def leaf_surface(name, outline, mat, curl, thickness=0.012, rings=10, centre=None):
+    """Fan a 2D outline [(x, z)] out from a centre point in rings and bend it with curl(x, z) -> y.
+    The outline must be visible from the centre (star-shaped)."""
+    if centre is None:
+        centre = (0.0, (min(p[1] for p in outline) + max(p[1] for p in outline)) / 2)
     me = bpy.data.meshes.new(name)
     bm = bmesh.new()
-    vs = [bm.verts.new((x, 0, z)) for (x, z) in outline]
-    f = bm.faces.new(vs)
-    res = bmesh.ops.triangulate(bm, faces=[f])
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
-    bmesh.ops.triangulate(bm, faces=bm.faces[:])
-    for v in bm.verts:
-        v.co.y = curl(v.co.x, v.co.z)
+    cx, cz = centre
+    c = bm.verts.new((cx, curl(cx, cz), cz))
+    n = len(outline)
+    grid = []
+    for k in range(1, rings + 1):
+        t = k / rings
+        row = []
+        for (x, z) in outline:
+            px, pz = cx + (x - cx) * t, cz + (z - cz) * t
+            row.append(bm.verts.new((px, curl(px, pz), pz)))
+        grid.append(row)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((c, grid[0][i], grid[0][j]))
+        for k in range(rings - 1):
+            bm.faces.new((grid[k][i], grid[k + 1][i], grid[k + 1][j], grid[k][j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me)
     bm.free()
@@ -21,10 +33,20 @@ def leaf_surface(name, outline, mat, curl, thickness=0.012, cuts=4):
     so = ob.modifiers.new("solid", 'SOLIDIFY')
     so.thickness = thickness
     so.offset = 0.0
-    sm = ob.modifiers.new("smooth", 'SMOOTH')
-    sm.factor = 0.5
-    sm.iterations = 3
     return ob
+
+
+def radial_outline(ctrl, centre, step=3.0):
+    """ctrl: [(angle_deg, r), ...] for the right half from straight down (-90) to straight up (90); mirrored."""
+    pts = []
+    for (a0, r0), (a1, r1) in zip(ctrl, ctrl[1:]):
+        k = max(1, int((a1 - a0) / step))
+        for i in range(k):
+            t = i / k
+            a, r = deg(a0 + (a1 - a0) * t), r0 + (r1 - r0) * t
+            pts.append((centre[0] + r * math.cos(a), centre[1] + r * math.sin(a)))
+    pts.append((centre[0], centre[1] + ctrl[-1][1]))
+    return mirror_outline(pts)
 
 
 def mirror_outline(half):
@@ -63,7 +85,6 @@ def leaf_mat(name, a, b, c):
 def veins(curl, tips, vein_mat, stem=(0.0, -0.22), base=(0.0, 0.16), r=0.012):
     def P(x, z, lift=0.012):
         return (x, curl(x, z) - lift, z)
-    top = max(tips, key=lambda t: t[1])
     tube("stem", [P(stem[0], stem[1], 0.0), P(0.01, base[1] * 0.3, 0.0), P(0, base[1])], lambda t: r * 1.7 - r * 0.6 * t, vein_mat, segs=8, sub=5)
     for (tx, tz, z0) in tips:
         n = 6
@@ -72,14 +93,18 @@ def veins(curl, tips, vein_mat, stem=(0.0, -0.22), base=(0.0, 0.16), r=0.012):
 
 
 def leaf_maple():
-    half = [(0.0, 0.16), (0.1, 0.2), (0.3, 0.1), (0.46, 0.16), (0.38, 0.3), (0.4, 0.38), (0.56, 0.4), (0.7, 0.52), (0.58, 0.58),
-            (0.6, 0.7), (0.46, 0.66), (0.34, 0.62), (0.3, 0.72), (0.4, 0.88), (0.28, 0.86), (0.2, 0.84), (0.16, 0.98), (0.08, 0.96), (0.0, 1.14)]
-    curl = lambda x, z: 0.3 * x * x - 0.1 * (z - 0.6) ** 2 + 0.05 * math.sin(4 * x + 2 * z)
+    cen = (0.0, 0.42)
+    ctrl = [(-90, 0.26), (-72, 0.3), (-52, 0.36), (-40, 0.56), (-30, 0.4), (-22, 0.44), (-12, 0.3), (-2, 0.5), (8, 0.56), (17, 0.76),
+            (26, 0.56), (33, 0.6), (42, 0.33), (52, 0.5), (60, 0.62), (67, 0.48), (73, 0.5), (78, 0.36), (84, 0.56), (90, 0.74)]
+    curl = lambda x, z: 0.3 * x * x - 0.1 * (z - 0.6) ** 2 + 0.04 * math.sin(4 * x + 2 * z)
     m = leaf_mat("maple", (0.75, 0.12, 0.01), (1.0, 0.38, 0.03), (0.55, 0.12, 0.02))
-    leaf_surface("leaf", mirror_outline(half), m, curl)
+    leaf_surface("leaf", radial_outline(ctrl, cen), m, curl, centre=cen)
     vm = toy("vein", (0.5, 0.1, 0.01), 0.5, 0.1)
-    tips = [(0.0, 1.1, 0.16), (0.64, 0.52, 0.18), (-0.64, 0.52, 0.18), (0.42, 0.17, 0.17), (-0.42, 0.17, 0.17), (0.36, 0.84, 0.3), (-0.36, 0.84, 0.3)]
-    veins(curl, tips, vm)
+    tips = []
+    for (a, r) in ((90, 0.7), (17, 0.72), (60, 0.58), (-40, 0.52)):
+        for sx in ((1,) if a == 90 else (1, -1)):
+            tips.append((sx * r * math.cos(deg(a)), cen[1] + r * math.sin(deg(a)), 0.2))
+    veins(curl, tips, vm, base=(0.0, 0.2))
 
 
 def leaf_oval(col_a, col_b, col_c, vein_col, teeth=9, width=0.33, name="oval"):
@@ -121,7 +146,7 @@ def petal():
     m = principled("petal", (1.0, 0.6, 0.72), 0.5)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
-    b.inputs["Subsurface Weight"].default_value = 0.6
+    b.inputs["Subsurface Weight"].default_value = 0.2
     b.inputs["Subsurface Radius"].default_value = (1.0, 0.4, 0.5)
     b.inputs["Subsurface Scale"].default_value = 0.08
     b.inputs["Sheen Weight"].default_value = 0.5
@@ -129,11 +154,11 @@ def petal():
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.95, 0.3, 0.5, 1)
+    ramp.color_ramp.elements[0].color = (0.9, 0.16, 0.36, 1)
     ramp.color_ramp.elements[1].position = 0.75
-    ramp.color_ramp.elements[1].color = (1.0, 0.8, 0.86, 1)
+    ramp.color_ramp.elements[1].color = (1.0, 0.6, 0.72, 1)
     e = ramp.color_ramp.elements.new(0.3)
-    e.color = (1.0, 0.58, 0.72, 1)
+    e.color = (1.0, 0.36, 0.55, 1)
     nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
@@ -150,7 +175,7 @@ def leaf_scene(fn, rot, res=384):
 
 
 MODES.update({
-    "leaf_1": leaf_scene(leaf_maple, Ry(deg(24)) @ Rx(deg(22)) @ Rz(deg(12))),
+    "leaf_1": leaf_scene(leaf_maple, Ry(deg(20)) @ Rx(deg(18)) @ Rz(deg(14))),
     "leaf_2": leaf_scene(lambda: leaf_oval((0.5, 0.03, 0.02), (0.85, 0.1, 0.03), (0.45, 0.05, 0.03), (0.35, 0.03, 0.02), name="red"),
                          Ry(deg(-32)) @ Rx(deg(-18)) @ Rz(deg(-10))),
     "leaf_3": leaf_scene(leaf_spade, Ry(deg(40)) @ Rx(deg(28)) @ Rz(deg(-16))),

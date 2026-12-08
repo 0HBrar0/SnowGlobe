@@ -132,10 +132,13 @@ public sealed partial class World
 
     float Smooth(Drift d, int c)
     {
-        float h = d.H[c];
-        float l = c > 0 ? d.H[c - 1] : h, r = c < d.N - 1 ? d.H[c + 1] : h;
-        float s = (l + 2 * h + r) * 0.25f;
-        return s + (Hash(c, 3) - 0.5f) * 1.7f * S * MathF.Min(1, s / (3 * S));
+        // a soft crest: average of five columns, plus slow rolling bumps and a little fine grain
+        float[] h = d.H; int n = d.N;
+        float h0 = h[c], l1 = c > 0 ? h[c - 1] : h0, r1 = c < n - 1 ? h[c + 1] : h0, l2 = c > 1 ? h[c - 2] : l1, r2 = c < n - 2 ? h[c + 2] : r1;
+        float s = (l2 + 2 * l1 + 3 * h0 + 2 * r1 + r2) / 9f;
+        float k = MathF.Min(1, s / (4 * S));
+        float roll = MathF.Sin(c * 0.37f + d.Width * 0.01f) * 0.9f + MathF.Sin(c * 0.113f + 1.7f) * 1.3f;
+        return s + (roll + (Hash(c, 3) - 0.5f) * 1.0f) * S * k;
     }
 
     readonly List<Vector2> pts = new();
