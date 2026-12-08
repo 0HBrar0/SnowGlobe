@@ -40,6 +40,10 @@ The Mac version is built automatically and nobody has run it on a real Mac yet. 
 - **Stays out of the way.** Pauses by itself when a game or video is fullscreen. Uses a few percent of one CPU core. Optional "Start with Windows" (off by default).
 - Every action has its own small sound. They can be turned off.
 
+## Follow along
+
+New snow, clips and updates on Instagram: [@sn0.wglobe](https://www.instagram.com/sn0.wglobe/)
+
 ## Privacy
 
 No account, no telemetry. The only network request is the weather lookup (open-meteo.com), and only if you choose "Follow a city".
