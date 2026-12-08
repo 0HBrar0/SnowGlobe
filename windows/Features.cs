@@ -40,7 +40,7 @@ public sealed partial class World
         switch (WeatherKind)
         {
             case "rain": case "storm":
-                Fsize[i] = RR(9, 17) * S * (0.5f + layer * 0.25f); Fvy[i] = RR(900, 1350) * S * (0.6f + layer * 0.2f); Falpha[i] = 0.16f + layer * 0.13f; return;
+                Fsize[i] = RR(9, 17) * S * (0.5f + layer * 0.25f); Fvy[i] = RR(900, 1350) * S * (0.6f + layer * 0.2f); Falpha[i] = 0.34f + layer * 0.2f; return;
             case "leaves": Fsize[i] = RR(13, 22) * S; Fvy[i] = RR(45, 95) * S; Falpha[i] = 1; Flayer[i] = (byte)Rng.Next(3); return;
             case "petals": Fsize[i] = RR(6, 11) * S; Fvy[i] = RR(35, 75) * S; Falpha[i] = 0.95f; return;
             case "fireflies": Fsize[i] = RR(5, 10) * S; Fvy[i] = 0; Falpha[i] = 1; Fy[i] = RR(Area.T + Area.H * 0.25f, Area.B); return;
@@ -84,14 +84,14 @@ public sealed partial class World
         switch (WeatherKind)
         {
             case "rain": case "storm":
-                SpriteRect(x - 1.1f * S, y - sz * 2.2f, x + 1.1f * S, y, Atlas.Streak, 0.75f, 0.85f, 1, Falpha[i]); return;
+                SpriteRect(x - 1.4f * S, y - sz * 2.4f, x + 1.4f * S, y, Atlas.Streak, 0.8f, 0.9f, 1, Falpha[i]); return;
             case "leaves": case "petals": return;                       // drawn as rotated pictures in DrawOver
             case "fireflies":
                 float p = MathF.Pow(0.5f + 0.5f * MathF.Sin(t * (1.2f + (i % 5) * 0.3f) + Fphase[i] * 4), 3);
                 Sprite(x, y, sz * 2.4f, Atlas.Glow, 0.85f, 1f, 0.35f, 0.5f * p); Sprite(x, y, sz * 0.32f, Atlas.Dot16, 1, 1, 0.75f, p); return;
             case "meteors":
                 float tw = 0.55f + 0.45f * MathF.Sin(t * (0.8f + (i % 7) * 0.2f) + Fphase[i] * 9);
-                Sprite(x, y, sz * 1.6f, Atlas.Star, 1, 1, 1, Falpha[i] * tw); return;
+                Sprite(x, y, sz * 2.8f, Atlas.Star, 1, 1, 1, Falpha[i] * tw); return;
             case "mist": Sprite(x, y, sz, Atlas.Glow, 0.92f, 0.95f, 1, Falpha[i]); return;
         }
         Sprite(x, y, sz * 0.8f, Atlas.DotFor(sz * 1.6f), 1, 1, 1, Falpha[i]);
@@ -189,7 +189,7 @@ public sealed partial class World
         foreach (var d in Order)
         {
             float mid = d.X + d.Width / 2f;
-            Detach(d, 0, d.N, (cx - mid) * 0.6f + RR(-300, 300) * S, -RR(700, 1500) * S, 1.2f);
+            Detach(d, 0, d.N, (cx - mid) * 0.5f + RR(-250, 250) * S, -RR(380, 820) * S, 1.6f);
             PopThings(d);
         }
     }
@@ -198,9 +198,9 @@ public sealed partial class World
     {
         float cx = Area.L + Area.W / 2f, cy = Area.T + Area.H / 2f;
         float dx = Fx[i] - cx, dy = Fy[i] - cy, len = MathF.Sqrt(dx * dx + dy * dy) + 1;
-        float a = 1500 * S * MathF.Min(1, GlobeSwirl);
-        Fex[i] += (-dy / len * a - dx / len * a * 0.15f) * dt * 3.2f;
-        Fey[i] += (dx / len * a * 0.55f - a * 0.75f) * dt * 3.2f;
+        float a = 330 * S * MathF.Min(1, GlobeSwirl) * (0.5f + MathF.Min(1, len / (Area.H * 0.5f)));
+        Fex[i] += (-dy / len * a - dx / len * a * 0.3f) * dt * 3.2f;
+        Fey[i] += (dx / len * a - dy / len * a * 0.3f - a * 0.08f) * dt * 3.2f;
     }
 
     void DetectShake(float vx, float dt)
@@ -304,7 +304,9 @@ public sealed partial class World
     {
         if (santaOn) return;
         santaOn = true; santaDropped = false; santaX = Area.L - 320 * S; santaY = Primary.Rc.T + Primary.Rc.H * 0.16f;
-        var targets = Order.FindAll(d => d.Vis.Count > 0 && d.Width > 200 * S);
+        float under = santaY + 150 * S;
+        var targets = Order.FindAll(d => !d.IsBar && d.Vis.Count > 0 && d.Width > 200 * S && d.Y > under);
+        if (targets.Count == 0) targets = Order.FindAll(d => d.Vis.Count > 0 && d.Y > under);
         if (targets.Count > 0)
         {
             var d = targets[Rng.Next(targets.Count)]; var v = d.Vis[Rng.Next(d.Vis.Count)];
@@ -427,6 +429,14 @@ public sealed partial class World
     bool frostOn; float frostGrow, frostFade = 1; float[] frost; const int FW = 192, FH = 108; uint[] frostPx; bool frostDirty;
     ID2D1Bitmap1 frostBmp; double lastScrape;
 
+    static float Soft(float x, float y)
+    {
+        int xi = (int)MathF.Floor(x), yi = (int)MathF.Floor(y);
+        float fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        float a = Hash(xi, yi), b = Hash(xi + 1, yi), c = Hash(xi, yi + 1), d = Hash(xi + 1, yi + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    }
+
     void StartFreeze()
     {
         frost ??= new float[FW * FH]; frostPx ??= new uint[FW * FH];
@@ -447,8 +457,8 @@ public sealed partial class World
                 for (int x = 0; x < FW; x++)
                 {
                     float ex = MathF.Min(x, FW - 1 - x) / (FW * 0.5f), ey = MathF.Min(y, FH - 1 - y) / (FH * 0.5f);
-                    float edge = MathF.Min(ex, ey) + (Hash(x / 3, y / 3) - 0.5f) * 0.35f;
-                    float want = Math.Clamp((frostGrow * 1.5f - edge) * 4, 0, 1) * (0.72f + 0.28f * Hash(x, y + 77));
+                    float edge = MathF.Min(ex, ey) + (Soft(x / 9f, y / 9f) - 0.5f) * 0.5f + (Soft(x / 3f + 40, y / 3f) - 0.5f) * 0.14f;
+                    float want = Math.Clamp((frostGrow * 1.5f - edge) * 4, 0, 1) * (0.8f + 0.2f * Soft(x / 2.5f, y / 2.5f + 77));
                     int i = y * FW + x;
                     if (want > frost[i] && frost[i] >= 0) frost[i] = want;
                 }
@@ -520,7 +530,7 @@ public sealed partial class World
             try
             {
                 var bmp = Gfx.Bitmap("sprites/fireplace.png");
-                var nums = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(Gfx.AssetDir, "sprites", "fireplace_meta.txt")), @"\d+(\.\d+)?");
+                var nums = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(Gfx.AssetDir, "sprites", "fireplace_meta.txt")).Split("opening=")[^1], @"\d+(\.\d+)?");
                 if (bmp != null && nums.Count >= 4)
                 {
                     float pw = bmp.PixelSize.Width, ph = bmp.PixelSize.Height;
@@ -584,8 +594,8 @@ public sealed partial class World
                 float x = d.DrawX + lx, y = d.DrawY + 7 * S + MathF.Sin(i * 1.7f) * 1.5f * S;
                 var c = lightCols[(i + (Cfg.LightsToMusic ? (int)(t * 2) : 0)) % lightCols.Length];
                 float b = Cfg.LightsToMusic ? 0.25f + 0.75f * beat : 0.35f + 0.65f * MathF.Pow(0.5f + 0.5f * MathF.Sin(t * (0.9f + (i % 5) * 0.23f) + i * 2.4f), 2);
-                Sprite(x, y, 11 * S, Atlas.Glow, c.r, c.g, c.b, 0.55f * b);
-                Sprite(x, y, 3.1f * S, Atlas.Hard, c.r * 0.7f + 0.3f, c.g * 0.7f + 0.3f, c.b * 0.7f + 0.3f, 0.55f + 0.45f * b);
+                Sprite(x, y, 15 * S, Atlas.Glow, c.r, c.g, c.b, 0.55f * b);
+                Sprite(x, y, 4.2f * S, Atlas.Hard, c.r * 0.7f + 0.3f, c.g * 0.7f + 0.3f, c.b * 0.7f + 0.3f, 0.55f + 0.45f * b);
             }
         }
     }
@@ -707,9 +717,37 @@ public sealed partial class World
                 case "globe": StartGlobe(); break;
                 case "santa": StartSanta(); break;
                 case "plough": StartPlough(1); break;
+                case "open":      // test: opens the first present, as a click on it would
+                    foreach (var o in Attached)
+                        if (o.Kind == "present" && !o.Opening)
+                        {
+                            o.Opening = true; o.OpenT = 0; o.Gift = gifts[Rng.Next(gifts.Length)];
+                            Sound("present_open", 0.8f, Pan(o.On.X + o.LocalX));
+                            floaties.Add(new Floaty { X = o.On.X + o.LocalX, Y = ThingBaseY(o) - 22 * S, Img = o.Gift });
+                            break;
+                        }
+                    break;
                 case "bury": if (!BuryActive && Bar != null) { BuryActive = true; buryDig = false; buryStart = Time; Sound("bury", 0.7f, 0); } break;
                 case "freeze": if (frostOn) Thaw(); else StartFreeze(); break;
                 case "decorate": StartDecorate(); break;
+                case "orn":                                              // test: hang a few ornaments
+                    lock (Cfg.Ornaments)
+                    {
+                        Cfg.Ornaments.Add(new Ornament { Kind = "orn_star", X = 0.5f, Y = 0.07f });
+                        for (int k = 0; k < 12; k++) { float fy = 0.22f + k * 0.055f; Cfg.Ornaments.Add(new Ornament { Kind = palette[k % palette.Length], X = 0.5f + (Hash(k, 5) - 0.5f) * fy * 0.75f, Y = fy }); }
+                    }
+                    break;
+                case "snowman":                                          // test: a finished snowman and a loose ball
+                    {
+                        var d = Order.Find(x => !x.IsBar && x.Vis.Count > 0);
+                        if (d == null) break;
+                        var man = new Thing { Kind = "snowman", On = d, LocalX = d.Width * 0.3f };
+                        man.Balls.Add(24 * S); man.Balls.Add(18 * S); man.Balls.Add(13 * S);
+                        var ball = new Thing { Kind = "ball", On = d, LocalX = d.Width * 0.7f };
+                        ball.Balls.Add(20 * S); ball.Balls.Add(15 * S);
+                        Attached.Add(man); Attached.Add(ball);
+                    }
+                    break;
                 case "tree": if (!Cfg.Tree && Decorating) EndDecorate(); break;
             }
         }

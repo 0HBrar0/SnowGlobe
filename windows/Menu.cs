@@ -54,6 +54,11 @@ public static class Menu
         int w = (int)((PW + PADX * 2) * u), h = (int)((PH + PADT + PADB) * u);
         int x = Math.Clamp(p.X - w / 2, work.L + 4, work.R - w - 4), y = work.B - h - 4;
         if (p.Y < work.T + work.H / 2) y = work.T + 4;       // taskbar on top
+        if (App.Flag("--menu"))                               // test: fixed place, chosen tab, rect written for the screenshot
+        {
+            x = work.L + 60; tab = App.Flag("--tab2") ? 2 : App.Flag("--tab1") ? 1 : 0;
+            try { System.IO.File.WriteAllText(System.IO.Path.Combine(Settings.Dir, "menu_rect.txt"), $"{x} {y} {w} {h}"); } catch { }
+        }
         N.SetWindowPos(Hwnd, N.HWND_TOPMOST, x, y, w, h, N.SWP_SHOWWINDOW);
         if (layer == null) { layer = new Layer(Hwnd, w, h, false); MakeBrushes(); } else layer.Resize(w, h);
         N.SetForegroundWindow(Hwnd);
@@ -303,27 +308,27 @@ public static class Menu
         float ww = TagW(weatherLabels[wi]);
         Tag(weatherLabels[wi], PW - 14 - ww, y + 11, ww, 30, "wood", () => { cfg.Weather = weatherNames[(wi + 1) % weatherNames.Length]; w.Do("weather"); }); y += 52;
 
-        Txt("Folder icons", 17, y, 200, 44, Font("Fredoka", 15, 500), cream);
-        if (cfg.Folders.Count > 0) { float bw = TagW("Put the originals back", 12.5f); Tag("Put the originals back", PW - 14 - bw, y + 7, bw, 30, "wood", () => Folders.Restore(), 12.5f); }
-        else Txt("Pick a style, then a folder", PW - 214, y, 200, 44, Font("Nunito", 12, 600, TextAlignment.Trailing), dim);
-        y += 44;
+        Txt("Folder icons", 17, y, 200, 36, Font("Fredoka", 15, 500), cream);
+        if (cfg.Folders.Count > 0) { float bw = TagW("Put the originals back", 12.5f); Tag("Put the originals back", PW - 14 - bw, y + 3, bw, 30, "wood", () => Folders.Restore(), 12.5f); }
+        else Txt("Pick a style, then a folder", PW - 214, y, 200, 36, Font("Nunito", 12, 600, TextAlignment.Trailing), dim);
+        y += 36;
         for (int i = 0; i < 6; i++)
         {
             int k = i; float x = 16 + i * 57;
             bool hot = Hit(x, y, 50, 50, () => { Hide(); Folders.PickAndApply(k); });
             Img("folders/" + folderStyles[i] + ".png", x, y + (hot ? -2 : 0), 50, 50);
         }
-        y += 58;
+        y += 55;
         layer.DC.FillRectangle(new Rect(14, y - 1, PW - 28, 1), line);
-        Txt("Wallpaper", 17, y, 200, 40, Font("Fredoka", 15, 500), cream);
-        if (cfg.OldWallpaper != null) { float bw = TagW("Put mine back", 12.5f); Tag("Put mine back", PW - 14 - bw, y + 5, bw, 30, "wood", () => Folders.RestoreWallpaper(), 12.5f); }
-        y += 40;
+        Txt("Wallpaper", 17, y, 200, 34, Font("Fredoka", 15, 500), cream);
+        if (cfg.OldWallpaper != null) { float bw = TagW("Put mine back", 12.5f); Tag("Put mine back", PW - 14 - bw, y + 2, bw, 30, "wood", () => Folders.RestoreWallpaper(), 12.5f); }
+        y += 34;
         for (int i = 0; i < 3; i++)
         {
             int k = i; float x = 16 + i * 116;
-            bool hot = Hit(x, y, 108, 61, () => Folders.SetWallpaper(k));
-            Img("wallpapers/" + wallpapers[i] + "_thumb.jpg", x, y + (hot ? -2 : 0), 108, 61);
-            if (cfg.Wallpaper == i) layer.DC.DrawRectangle(new Rect(x, y, 108, 61), cream, 2);
+            bool hot = Hit(x, y, 108, 58, () => Folders.SetWallpaper(k));
+            Img("wallpapers/" + wallpapers[i] + "_thumb.jpg", x, y + (hot ? -2 : 0), 108, 58);
+            if (cfg.Wallpaper == i) layer.DC.DrawRectangle(new Rect(x, y, 108, 58), cream, 2);
         }
     }
 

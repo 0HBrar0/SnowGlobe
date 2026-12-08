@@ -4,6 +4,8 @@ Snow on your desktop. It falls behind your work, piles up on your windows and ta
 
 ![SnowGlobe](design/readme-hero.png)
 
+![The menu](design/readme-menu.png)
+
 ## Download
 
 Get the latest zip from the [Releases page](https://github.com/0HBrar0/SnowGlobe/releases/latest).

@@ -1,4 +1,4 @@
-param([double]$Secs = 12, [string]$Move = "none", [double]$MoveAt = 5, [int]$X = 300, [int]$Y = 500)
+param([double]$Secs = 12, [string]$Move = "none", [double]$MoveAt = 5, [int]$X = 300, [int]$Y = 500, [switch]$Floor)
 # Two test windows (white and dark) that never take focus. $Move: none | glide | fast | yank | shake
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -ReferencedAssemblies System.Windows.Forms, System.Drawing, System.ComponentModel.Primitives, System.Windows.Forms.Primitives, System.Drawing.Primitives, System.Runtime.InteropServices @"
@@ -17,7 +17,9 @@ function New-Win($title, $color, $x, $y, $w, $h) {
   $f.Location = New-Object System.Drawing.Point($x, $y); $f.Size = New-Object System.Drawing.Size($w, $h)
   $f.TopMost = $true; $f.Show(); $f
 }
-$back = New-Win "SnowGlobe test backdrop" ([System.Drawing.Color]::FromArgb(70, 96, 128)) ($X - 60) ($Y - 160) 1680 800
+$bw = 1680; $bx = $X - 60
+if ($Floor) { $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $Y = $wa.Bottom - 640; $X = 500; $bx = 0; $bw = $wa.Width }
+$back = New-Win "SnowGlobe test backdrop" ([System.Drawing.Color]::FromArgb(70, 96, 128)) $bx ($Y - 160) $bw 800
 $a = New-Win "SnowGlobe test white" ([System.Drawing.Color]::White) $X $Y 700 420
 $b = New-Win "SnowGlobe test dark" ([System.Drawing.Color]::FromArgb(24, 26, 32)) ($X + 820) ($Y + 160) 700 380
 [QuietForm]::SetWindowPos($back.Handle, $b.Handle, 0, 0, 0, 0, 0x13) | Out-Null

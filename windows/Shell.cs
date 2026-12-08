@@ -22,6 +22,13 @@ public static class Shell
         if (!App.Flag("--quiet")) Audio.Play("hello", 0.6f);
         if (!App.Cfg.FirstRunDone && !App.Flag("--quiet")) { App.Cfg.FirstRunDone = true; App.Cfg.Save(); App.OnMain(Menu.Show); }
         if (App.Flag("--menu")) App.OnMain(Menu.Show);
+        int ft = Array.IndexOf(App.Args, "--folder-test");                 // test: dress a folder up, then put it back 6 s later
+        if (ft >= 0 && ft + 1 < App.Args.Length)
+        {
+            string dir = App.Args[ft + 1];
+            App.OnMain(() => Log.Write("folder test apply: " + Folders.Apply(dir, 3)));
+            System.Threading.Tasks.Task.Delay(6000).ContinueWith(_ => App.OnMain(() => { Folders.Restore(); Log.Write("folder test restored"); }));
+        }
     }
 
     static void AddIcon()

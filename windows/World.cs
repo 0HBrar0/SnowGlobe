@@ -189,7 +189,8 @@ public sealed partial class World
             for (int j = 0; j < Desktop.WinCount; j++)
             {
                 ref WinInfo w = ref Desktop.Wins[j];
-                if (w.Hwnd == d.Key) { if (!d.IsBar) break; else continue; }
+                if (d.IsBar) break;                          // the taskbar is always on top: its snow shows over maximised windows too
+                if (w.Hwnd == d.Key) break;
                 if (ey < w.Rc.T || ey >= w.Rc.B) continue;
                 Cut(d.Vis, w.Rc.L - d.X, w.Rc.R - d.X);
             }

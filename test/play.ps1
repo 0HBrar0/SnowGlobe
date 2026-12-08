@@ -1,5 +1,5 @@
 param([string]$Name = "play", [string]$Move = "none", [string]$AppArgs = "--second --quiet --seed 14", [double[]]$At = @(4), [double]$MoveAt = 5,
-      [int]$X = 250, [int]$Y = 380, [int]$W = 1660, [int]$H = 740, [double]$Secs = 0)
+      [int]$X = 250, [int]$Y = 380, [int]$W = 1660, [int]$H = 740, [double]$Secs = 0, [switch]$Floor, [int]$SceneY = 500)
 # Opens the two test windows, runs the app, takes screenshots at the given times (seconds after the app starts).
 Add-Type @"
 using System; using System.Runtime.InteropServices;
@@ -17,8 +17,10 @@ $waited = 0; while ([Fs]::Busy() -and $waited -lt 100) { Start-Sleep 5; $waited 
 if ([Fs]::Busy()) { "BUSY: something is fullscreen, test skipped"; exit 3 }
 $exe = Join-Path $PSScriptRoot "../windows/bin/Release/net8.0-windows/SnowGlobe.exe"
 if ($Secs -eq 0) { $Secs = ($At | Measure-Object -Maximum).Maximum + 3 }
-$scene = Start-Process pwsh -ArgumentList "-NoProfile", "-WindowStyle", "Hidden", "-File", (Join-Path $PSScriptRoot "scene.ps1"), "-Secs", ($Secs + 2), "-Move", $Move, "-MoveAt", ($MoveAt + 1.5) -PassThru -WindowStyle Hidden
+$sa = @("-NoProfile", "-WindowStyle", "Hidden", "-File", (Join-Path $PSScriptRoot "scene.ps1"), "-Secs", ($Secs + 2), "-Move", $Move, "-MoveAt", ($MoveAt + 1.5), "-Y", $SceneY); if ($Floor) { $sa += "-Floor" }
+$scene = Start-Process pwsh -ArgumentList $sa -PassThru -WindowStyle Hidden
 Start-Sleep -Milliseconds 1500
+if ($Floor) { $X = 0; $W = [Fs]::GetSystemMetrics(0); $H = 848; $Y = [Fs]::GetSystemMetrics(1) - $H }
 $p = Start-Process -FilePath $exe -ArgumentList $AppArgs -PassThru
 $sw = [System.Diagnostics.Stopwatch]::StartNew(); $i = 0
 foreach ($t in $At) {
