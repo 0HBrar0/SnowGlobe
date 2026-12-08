@@ -22,12 +22,12 @@ def candle(h=0.3, r=0.055):
     cyl("candle", r, r, h, (0, 0, h / 2), wax, segs=24, bevel=0.012)
     cyl("dish", r * 1.9, r * 1.5, 0.025, (0, 0, 0.012), gold_mat(), segs=24, bevel=0.008)
     cyl("wick", 0.006, 0.006, 0.04, (0, 0, h + 0.02), principled("wick", (0.02, 0.02, 0.02), 0.8), segs=6)
-    fl = glow_mat("flame", (1.0, 0.62, 0.15), 12.0, base=(1.0, 0.7, 0.2))
+    fl = glow_mat("flame", (1.0, 0.5, 0.1), 3.0, base=(1.0, 0.7, 0.2))
     lathe("flame", [(0.0, h + 0.025), (0.02, h + 0.04), (0.026, h + 0.065), (0.016, h + 0.1), (0.0, h + 0.14)], fl, segs=16, sharp=180)
     point("candle_l", (0, -0.1, h + 0.12), 1.2, (1.0, 0.6, 0.2), 0.03)
 
 
-def swag(x0, x1, y, z_top, drop, n_swags, needles_n, bulbs=True, bows=True, bulb_power=5.0):
+def swag(x0, x1, y, z_top, drop, n_swags, needles_n, bulbs=True, bows=True, bulb_power=5.0, lmax=0.2):
     """Pine garland hanging in swags between tie points."""
     span = (x1 - x0) / n_swags
 
@@ -41,7 +41,7 @@ def swag(x0, x1, y, z_top, drop, n_swags, needles_n, bulbs=True, bows=True, bulb
         x = random.uniform(x0, x1)
         return Vector((x, y + random.uniform(-0.05, 0.05), zc(x) + random.uniform(-0.045, 0.045))), None
 
-    needles("swag", pf, needles_n, g, 0.1, 0.2, 0.011)
+    needles("swag", pf, needles_n, g, 0.08, lmax, 0.011)
     berry = toy("berry", (0.7, 0.02, 0.03), 0.15, 1.0)
     k = 0
     x = x0 + 0.12
@@ -66,7 +66,7 @@ def swag(x0, x1, y, z_top, drop, n_swags, needles_n, bulbs=True, bows=True, bulb
             if 0 < i < n_swags or n_swags == 1:
                 continue
         for xb in (x0 + 0.02, x1 - 0.02):
-            with group(Tr(xb, y - 0.14, z_top - 0.02) @ Rx(deg(80)) @ S(0.6)):
+            with group(Tr(xb, y - 0.12, z_top - 0.02) @ Rx(deg(80)) @ S(0.42)):
                 bow3d(rb)
 
 
@@ -75,19 +75,22 @@ def fireplace(embers=True, stockings=True, garland=True, candles=True):
     ow, z0, spring, rise = FP_OPEN["w"], FP_OPEN["z0"], FP_OPEN["spring"], FP_OPEN["rise"]
     hw = ow / 2
     WX, top = 1.25, 1.9
-    stone = noisy("stone", (0.2, 0.19, 0.18), (0.5, 0.47, 0.43), scale=3.5, rough=0.9, bump=0.5, per_object=True)
+    stone = noisy("stone", (0.21, 0.19, 0.17), (0.54, 0.49, 0.43), scale=3.5, rough=0.9, bump=0.5, per_object=True)
     tint_by_object(stone, 0.6, 1.15)
     mortar = principled("mortar", (0.09, 0.085, 0.08), 0.95)
     soot = noisy("soot", (0.004, 0.004, 0.004), (0.022, 0.018, 0.015), scale=9.0, rough=0.95, bump=0.3)
 
+    Rc = (hw * hw + rise * rise) / (2 * rise)      # circle through the two springing points and the crown
+    cz = spring + rise - Rc
+    phi = math.asin(hw / Rc)
+
     def half(z):
         if z < spring:
             return hw
-        u = (z - spring) / rise
-        return hw * math.sqrt(max(0.0, 1 - u * u)) if u < 1 else 0.0
+        return math.sqrt(max(0.0, Rc * Rc - (z - cz) ** 2)) if z < spring + rise else 0.0
 
     # backing wall with the opening cut out of it
-    arch = [(hw * math.cos(deg(a)), spring + rise * math.sin(deg(a))) for a in range(0, 181, 10)]
+    arch = [(Rc * math.sin(phi - 2 * phi * i / 20), cz + Rc * math.cos(phi - 2 * phi * i / 20)) for i in range(21)]
     outline = [(-WX, z0), (-WX, top), (WX, top), (WX, z0), (hw, z0)] + arch + [(-hw, z0)]
     slab("backing", outline, 0.36, mortar, loc=(0, 0.1, 0))
     # hearth slab and firebox
@@ -121,16 +124,14 @@ def fireplace(embers=True, stockings=True, garland=True, candles=True):
             x += w
         z += h
         r += 1
-    # arch stones
-    n = 11
+    # arch stones, radial around the arch's centre
+    n = 9
     for i in range(n):
-        a = math.pi * (i + 0.5) / n
-        tk = 0.26 if i == n // 2 else 0.2
-        px, pz = (hw + tk / 2 - 0.01) * math.cos(a), spring + (rise + tk / 2 - 0.01) * math.sin(a)
-        nx, nz = math.cos(a) / hw, math.sin(a) / rise
-        ang = math.atan2(nz, nx)
-        seg = math.pi * math.hypot(hw * math.sin(a), rise * math.cos(a)) / n
-        box("voussoir", (tk, 0.24, seg * 1.12 - 0.015), (px, yf - 0.06, pz), stone, bevel=0.03, segs=3, rot=Ry(-(ang - math.pi / 2)) @ Ry(math.pi / 2))
+        a = -phi + 2 * phi * (i + 0.5) / n          # angle from straight up
+        tk = 0.27 if i == n // 2 else 0.21
+        rad = Rc + tk / 2 - 0.012
+        seg = 2 * phi * (Rc + tk / 2) / n
+        box("voussoir", (seg - 0.02, 0.25, tk), (rad * math.sin(a), yf - 0.065, cz + rad * math.cos(a)), stone, bevel=0.03, segs=3, rot=Ry(a))
 
     # grate and logs
     iron = toy("iron", (0.012, 0.012, 0.014), 0.5, 0.2)
@@ -148,27 +149,27 @@ def fireplace(embers=True, stockings=True, garland=True, candles=True):
             for sz in (-1, 1):
                 cyl("logend", r_ * 0.8, r_ * 0.8, 0.012, (0, 0, sz * ln / 2), endm, segs=20)
     if embers:
-        em = glow_mat("ember", (1.0, 0.3, 0.03), 6.0, base=(0.6, 0.1, 0.02))
-        for i in range(14):
-            lump("ember", random.uniform(0.02, 0.04), (random.uniform(-0.34, 0.34), random.uniform(0.0, 0.3), z0 + 0.035), em, strength=0.01, scale=0.05, sub=2)
-        point("ember_l", (0, 0.1, z0 + 0.12), 2.5, (1.0, 0.4, 0.1), 0.2)
+        em = glow_mat("ember", (1.0, 0.22, 0.02), 1.6, base=(0.5, 0.08, 0.02), rough=0.8)
+        for i in range(26):
+            lump("ember", random.uniform(0.012, 0.028), (random.uniform(-0.34, 0.34), random.uniform(0.0, 0.3), z0 + 0.035), em, strength=0.01, scale=0.05, sub=2)
+        point("ember_l", (0, 0.1, z0 + 0.1), 4.0, (1.0, 0.4, 0.1), 0.15)
 
     # mantel
     wood = plank_material("mantel", (0.1, 0.045, 0.02), (0.34, 0.17, 0.075), sx=0.35)
-    box("mantel", (2.9, 0.62, 0.16), (0, -0.07, top + 0.08), wood, bevel=0.03, segs=3)
+    box("mantel", (2.9, 0.62, 0.2), (0, -0.07, top + 0.1), wood, bevel=0.035, segs=3)
     box("mantel_lip", (2.7, 0.5, 0.07), (0, -0.05, top - 0.03), wood, bevel=0.02, segs=3)
     for sx in (-1, 1):
         box("corbel", (0.16, 0.3, 0.26), (sx * 1.08, -0.16, top - 0.15), wood, bevel=0.04, segs=3)
-    mt = top + 0.16
+    mt = top + 0.2
     if garland:
-        swag(-1.36, 1.36, -0.36, mt + 0.04, 0.2, 3, 7000)
+        swag(-1.3, 1.3, -0.22, mt + 0.085, 0.05, 3, 6500, lmax=0.15)
     if stockings:
-        for (x, col, fl) in ((-0.9, (0.62, 0.025, 0.03), 1), (0.9, (0.02, 0.27, 0.09), -1)):
-            with group(Tr(x, -0.42, top - 0.2) @ Rz(deg(-fl * 8)) @ S(1.0)):
+        for (x, col, fl) in ((-1.0, (0.62, 0.025, 0.03), 1), (1.0, (0.02, 0.27, 0.09), -1)):
+            with group(Tr(x, -0.42, top - 0.1) @ Rz(deg(-fl * 8)) @ S(0.85)):
                 stocking(col, fl)
     if candles:
-        for (x, h) in ((-1.12, 0.3), (-0.93, 0.22), (1.05, 0.28)):
-            with group(Tr(x, 0.02, mt)):
+        for (x, h) in ((-0.62, 0.34), (-0.45, 0.25), (0.55, 0.32)):
+            with group(Tr(x, 0.08, mt)):
                 candle(h)
 
 
@@ -194,22 +195,22 @@ def make_fireplace():
 
 
 # ------------------------------------------------------------------ big tree
-def big_tree(height=4.0, snow=True, pot=True, seed=5, needle_density=330, tiers=10, spread=1.5):
+def big_tree(height=4.7, snow=True, pot=True, seed=5, needle_density=620, tiers=12, spread=1.3):
     random.seed(seed)
     g = needle_mat("tree_needle", (0.006, 0.05, 0.022), (0.05, 0.26, 0.08), 9)
     core = toy("tree_core", (0.01, 0.06, 0.025), 0.9, 0.0)
     bark = noisy("tree_bark", (0.05, 0.025, 0.012), (0.2, 0.1, 0.05), scale=12.0, rough=0.85, bump=0.6)
     z_low = 1.0 if pot else 0.75
-    tube("trunk", [(0, 0, 0.05), (0, 0, height * 0.5), (0, 0, height - 0.25)], lambda t: 0.13 - 0.1 * t, bark, segs=14, sub=4)
-    lathe("core", [(0.0, z_low - 0.25), (spread * 0.5, z_low - 0.12), (spread * 0.36, z_low + 0.8), (0.1, height - 0.5), (0.0, height - 0.3)], core, segs=24, sharp=180)
+    tube("trunk", [(0, 0, 0.3), (0, 0, height * 0.5), (0, 0, height - 0.25)], lambda t: 0.13 - 0.1 * t, bark, segs=14, sub=4)
+    lathe("core", [(0.0, z_low - 0.25), (spread * 0.5, z_low - 0.12), (spread * 0.34, z_low + 0.8), (0.04, height - 1.3), (0.0, height - 1.2)], core, segs=24, sharp=180)
     paths = []
     snow_balls = []
     for i in range(tiers):
         t = i / (tiers - 1)
-        z = z_low + (height - z_low - 0.42) * t
+        z = z_low + (height - z_low - 0.4) * t ** 0.88
         R = spread * (1 - t) ** 0.9 + 0.2
-        nb = int(round(15 - 8 * t))
-        droop = 0.34 - 0.1 * t
+        nb = int(round(15 - 7 * t))
+        droop = 0.4 - 0.12 * t
         for k in range(nb):
             ang = math.tau * (k + random.uniform(-0.25, 0.25)) / nb + i * 0.55
             L = R * random.uniform(0.86, 1.06)
@@ -230,11 +231,13 @@ def big_tree(height=4.0, snow=True, pot=True, seed=5, needle_density=330, tiers=
                 c2, s2 = math.cos(ang + da), math.sin(ang + da)
                 side = [b + Vector((c2 * l2 * j / 4, s2 * l2 * j / 4, -0.2 * l2 * (j / 4) ** 1.5)) for j in range(5)]
                 paths.append((side, 0.06))
-            if snow:
-                for s in (0.45, 0.68, 0.9):
-                    if random.random() < 0.8:
-                        p = P(s)
-                        snow_balls.append((p.x, p.y, p.z + 0.07, (0.1 + 0.07 * (1 - s)) * min(1.0, L + 0.25) * random.uniform(0.8, 1.2), 0.5))
+            if snow and random.random() < 0.62:
+                s = random.uniform(0.3, 0.5)
+                while s < 0.97:
+                    p = P(s)
+                    rr = (0.075 + 0.07 * (1 - s)) * min(1.0, L + 0.3) * random.uniform(0.85, 1.2)
+                    snow_balls.append((p.x + random.uniform(-.07, .07), p.y + random.uniform(-.07, .07), p.z + 0.07, rr * random.uniform(0.8, 1.5), 0.42))
+                    s += 0.075 / L
     # leader
     top = [Vector((0, 0, height - 0.5 + 0.1 * j)) for j in range(6)]
     paths.append((top, 0.05))
@@ -259,9 +262,9 @@ def big_tree(height=4.0, snow=True, pot=True, seed=5, needle_density=330, tiers=
         u = random.random()
         p = pts[j].lerp(pts[j + 1], u)
         tg = (pts[j + 1] - pts[j]).normalized()
-        return p + Vector((random.uniform(-jit, jit), random.uniform(-jit, jit), random.uniform(-jit, jit) * 0.6)), tg * 0.9 + Vector((0, 0, 0.1))
+        return p + Vector((random.uniform(-jit, jit), random.uniform(-jit, jit), random.uniform(-jit, jit) * 0.6)), tg * 1.3 + Vector((0, 0, 0.1))
 
-    needles("tree_needles", pf, int(total * needle_density), g, 0.13, 0.24, 0.014)
+    needles("tree_needles", pf, int(total * needle_density), g, 0.08, 0.15, 0.011)
     if snow:
         snow_balls.append((0, 0, height - 0.02, 0.07, 0.9))
         blobs("tree_snow", snow_balls, snow_material(), voxel=0.022, fluff=0.02, fluff_scale=0.14)
@@ -277,7 +280,7 @@ def big_tree(height=4.0, snow=True, pot=True, seed=5, needle_density=330, tiers=
 def make_tree():
     big_tree()
     sprite_lights(1.0, 2.4, rim=220)
-    view_cam(1350, 1950, azim=0, elev=4, margin=0.01)
+    view_cam(1350, 1950, azim=0, elev=5, margin=0.01)
 
 
 MODES.update({"fireplace": make_fireplace, "tree": make_tree})

@@ -374,9 +374,8 @@ def bow3d(mat, s=1.0, loops=0.24, tails=True, knot_mat=None):
 
 def needles(name, pts_fn, n, mat, lmin=0.12, lmax=0.22, rad=0.011, bias=(0, 0, 0)):
     """n thin needle cones; pts_fn() returns (base Vector, preferred direction Vector or None)."""
-    me = bpy.data.meshes.new(name)
-    bm = bmesh.new()
     bz = Vector(bias)
+    verts, faces = [], []
     for i in range(n):
         base, pref = pts_fn()
         d = Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1)))
@@ -387,10 +386,14 @@ def needles(name, pts_fn, n, mat, lmin=0.12, lmax=0.22, rad=0.011, bias=(0, 0, 0
             d = (d + pref).normalized()
         d = (d + bz).normalized()
         Ln = random.uniform(lmin, lmax)
-        M = Tr(*(base + d * Ln / 2)) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        bmesh.ops.create_cone(bm, cap_ends=False, segments=4, radius1=rad, radius2=0.0, depth=Ln, matrix=M)
-    bm.to_mesh(me)
-    bm.free()
+        a = d.orthogonal().normalized() * rad
+        b = d.cross(a)
+        k = len(verts)
+        verts += [base + a, base + b, base - a, base - b, base + d * Ln]
+        faces += [(k, k + 1, k + 4), (k + 1, k + 2, k + 4), (k + 2, k + 3, k + 4), (k + 3, k, k + 4)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
     ob = new_obj(name, me)
     me.materials.append(mat)
     return ob

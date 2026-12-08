@@ -54,8 +54,9 @@ public sealed class Settings
         return new Settings();
     }
 
+    public static bool NoSave;
     public void Save()
-    {
+    { if (NoSave) return;
         try
         {
             string tmp = FilePath + ".tmp";

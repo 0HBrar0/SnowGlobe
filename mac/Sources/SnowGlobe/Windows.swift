@@ -93,7 +93,10 @@ enum Desktop {
                     // the menu bar: when it is gone from a screen, an app is fullscreen there
                     for i in 0..<n {
                         let s = screens[i]
-                        if abs(wt - s.t) < 2 && wh < 80 && ww >= s.w * 0.9 && wl < s.r && wl + ww > s.l {
+                        let atTop: Bool = abs(wt - s.t) < 2 && wh < 80
+                        let wide: Bool = ww >= s.w * 0.9
+                        let onThis: Bool = wl < s.r && wl + ww > s.l
+                        if atTop && wide && onThis {
                             menuBar[i] = true
                             sawMenuBar = true
                         }
@@ -104,7 +107,8 @@ enum Desktop {
                 if let alpha = w[kCGWindowAlpha as String] as? Double, alpha < 0.05 { continue }
                 for i in 0..<n {
                     let s = screens[i]
-                    let sides = wl <= s.l + 1 && wl + ww >= s.r - 1 && wt + wh >= s.b - 1
+                    let spansX: Bool = wl <= s.l + 1 && wl + ww >= s.r - 1
+                    let sides: Bool = spansX && wt + wh >= s.b - 1
                     if sides && wt <= s.t + 1 { exact[i] = true }
                     if sides && wt <= s.t + 50 { near[i] = true }
                 }

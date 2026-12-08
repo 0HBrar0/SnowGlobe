@@ -62,6 +62,29 @@ public static class App
         if (Opt("--seed") is string sd) World.SeedHeight = float.Parse(sd, System.Globalization.CultureInfo.InvariantCulture);
         World.Rigid = Flag("--rigid");
         JustInTime = !Flag("--no-jit");
+        // test switches: --on fire,lights,music,tree,weather=rain   --do santa@3,globe@6
+        if (Opt("--on") is string on)
+        {
+            Settings.NoSave = true;
+            foreach (var k in on.Split(','))
+            {
+                if (k == "fire") Cfg.Fireplace = true; else if (k == "lights") Cfg.FairyLights = true; else if (k == "music") Cfg.LightsToMusic = true;
+                else if (k == "tree") Cfg.Tree = true; else if (k == "nosanta") Cfg.SantaVisits = false; else if (k == "heavy") Cfg.Snowfall = 2;
+                else if (k.StartsWith("weather=")) Cfg.Weather = k.Substring(8);
+            }
+        }
+        if (Opt("--do") is string todo)
+            new Thread(() =>
+            {
+                var t = Stopwatch.StartNew();
+                foreach (var part in todo.Split(','))
+                {
+                    var kv = part.Split('@');
+                    double wait = double.Parse(kv[1], System.Globalization.CultureInfo.InvariantCulture) - t.Elapsed.TotalSeconds;
+                    if (wait > 0) Thread.Sleep((int)(wait * 1000));
+                    World.Do(kv[0]);
+                }
+            }) { IsBackground = true }.Start();
         foreach (var m in Desktop.Monitors) Overlays.Add(new Overlay(m));
         Shell.Start();
 

@@ -16,3 +16,5 @@ art/__pycache__/
 test/*.png
 mac/.build/
 mac/dist/
+sounds/spectrograms_*.png
+test/*.mjs

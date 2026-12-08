@@ -13,6 +13,7 @@ public static class Fs {
     return r.L <= 0 && r.T <= 0 && r.Rt >= GetSystemMetrics(0) && r.B >= GetSystemMetrics(1); }
 }
 "@
+$waited = 0; while ([Fs]::Busy() -and $waited -lt 100) { Start-Sleep 5; $waited += 5 }
 if ([Fs]::Busy()) { "BUSY: something is fullscreen, test skipped"; exit 3 }
 $exe = Join-Path $PSScriptRoot "../windows/bin/Release/net8.0-windows/SnowGlobe.exe"
 if ($Secs -eq 0) { $Secs = ($At | Measure-Object -Maximum).Maximum + 3 }
