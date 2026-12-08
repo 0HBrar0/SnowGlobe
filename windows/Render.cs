@@ -142,8 +142,10 @@ public sealed partial class World
     void BuildGeo(Drift d)
     {
         if (d.GeoVersion == d.Version && d.Geo != null) return;
+        if (!d.Fast && d.Geo != null && Time - d.GeoAt < 0.2) return;
+        d.Fast = false; d.GeoAt = Time;
         d.GeoVersion = d.Version;
-        d.Geo?.Dispose();
+        d.DropShape();
         var geo = Gfx.D2DFactory.CreatePathGeometry();
         using (var sink = geo.Open())
         {
@@ -238,14 +240,17 @@ public sealed class Overlay
             if (d.Geo == null || d.Mass < 2) continue;
             float x = d.DrawX + ox, y = d.DrawY + oy;
             if (x > Mon.Rc.W || x + d.Width < 0 || y < -4 || y - d.MaxH > Mon.Rc.H + 400) continue;
+            var dc3 = Layer.DC3;
+            d.Fill ??= dc3.CreateFilledGeometryRealization(d.Geo, 0.25f);
             dc.Transform = Matrix3x2.CreateTranslation(x, y + 2.6f * s);
-            dc.FillGeometry(d.Geo, shadow);
+            dc3.DrawGeometryRealization(d.Fill, shadow);
             dc.Transform = Matrix3x2.CreateTranslation(x, y + 1.2f * s);
-            dc.FillGeometry(d.Geo, shadow);
+            dc3.DrawGeometryRealization(d.Fill, shadow);
             dc.Transform = Matrix3x2.CreateTranslation(x, y);
-            if (testGreen != null) { dc.FillGeometry(d.Geo, testGreen); continue; }
-            dc.FillGeometry(d.Geo, body);
-            dc.DrawGeometry(d.Geo, outline, 1f);
+            if (testGreen != null) { dc3.DrawGeometryRealization(d.Fill, testGreen); continue; }
+            dc3.DrawGeometryRealization(d.Fill, body);
+            d.Stroke ??= dc3.CreateStrokedGeometryRealization(d.Geo, 0.25f, 1f, null);
+            dc3.DrawGeometryRealization(d.Stroke, outline);
         }
         dc.Transform = Matrix3x2.CreateTranslation(ox, oy);
         w.DrawMiddle(this);
@@ -258,6 +263,68 @@ public sealed class Overlay
         dc.Transform = Matrix3x2.Identity;
         dc.EndDraw();
         Layer.Present(interval);
+    }
+
+    // ---- small helpers for the features
+    ID2D1SolidColorBrush tint, panelFill, panelEdge, labelRed, labelGreen;
+    Vortice.DirectWrite.IDWriteTextFormat labelFont;
+    readonly Dictionary<ID2D1Bitmap, ID2D1BitmapBrush> texBrushes = new();
+
+    public void Flash(float a)
+    {
+        tint ??= DC.CreateSolidColorBrush(new Color4(1, 1, 1, 1));
+        tint.Color = new Color4(0.9f, 0.93f, 1, 1); tint.Opacity = a;
+        DC.FillRectangle(new Rect(Mon.Rc.L, Mon.Rc.T, Mon.Rc.W, Mon.Rc.H), tint);
+    }
+
+    public void Streak(float x0, float y0, float x1, float y1, float a, float width)
+    {
+        tint ??= DC.CreateSolidColorBrush(new Color4(1, 1, 1, 1));
+        tint.Color = new Color4(1, 1, 1, 1);
+        for (int i = 0; i < 4; i++)
+        {
+            float k0 = i / 4f, k1 = (i + 1) / 4f;
+            tint.Opacity = a * (1 - k0) * (1 - k0);
+            DC.DrawLine(new Vector2(x0 + (x1 - x0) * k0, y0 + (y1 - y0) * k0), new Vector2(x0 + (x1 - x0) * k1, y0 + (y1 - y0) * k1), tint, width * (1 - k0 * 0.7f));
+        }
+    }
+
+    public void FillPanel(Rect r)
+    {
+        panelFill ??= DC.CreateSolidColorBrush(new Color4(0.23f, 0.12f, 0.06f, 0.93f));
+        panelEdge ??= DC.CreateSolidColorBrush(new Color4(1f, 0.95f, 0.87f, 0.9f));
+        float rad = 14 * Desktop.Scale;
+        var rr = new RoundedRectangle { Rect = new System.Drawing.RectangleF(r.X, r.Y, r.Width, r.Height), RadiusX = rad, RadiusY = rad };
+        DC.FillRoundedRectangle(rr, panelFill); DC.DrawRoundedRectangle(rr, panelEdge, 2 * Desktop.Scale);
+    }
+
+    public void Label(string text, Rect r, bool green)
+    {
+        labelRed ??= DC.CreateSolidColorBrush(new Color4(0.72f, 0.13f, 0.12f, 1));
+        labelGreen ??= DC.CreateSolidColorBrush(new Color4(0.13f, 0.42f, 0.22f, 1));
+        tint ??= DC.CreateSolidColorBrush(new Color4(1, 1, 1, 1));
+        if (labelFont == null)
+        {
+            labelFont = Gfx.Text("Fredoka", 14 * Desktop.Scale, 600);
+            labelFont.TextAlignment = Vortice.DirectWrite.TextAlignment.Center; labelFont.ParagraphAlignment = Vortice.DirectWrite.ParagraphAlignment.Center;
+        }
+        float rad = r.Height / 2;
+        DC.FillRoundedRectangle(new RoundedRectangle { Rect = new System.Drawing.RectangleF(r.X, r.Y, r.Width, r.Height), RadiusX = rad, RadiusY = rad }, green ? labelGreen : labelRed);
+        tint.Color = new Color4(1, 1, 1, 1); tint.Opacity = 1;
+        DC.DrawText(text, labelFont, r, tint);
+    }
+
+    /// <summary>Fills a rectangle with a tiled picture, visible only where the mask bitmap is opaque.</summary>
+    public void DrawMasked(ID2D1Bitmap tex, ID2D1Bitmap mask, Rect r, float opacity)
+    {
+        if (!texBrushes.TryGetValue(tex, out var b))
+            texBrushes[tex] = b = DC.CreateBitmapBrush(tex, new BitmapBrushProperties { ExtendModeX = ExtendMode.Mirror, ExtendModeY = ExtendMode.Mirror, InterpolationMode = BitmapInterpolationMode.Linear });
+        float k = 512f * Desktop.Scale / tex.PixelSize.Width;
+        b.Transform = Matrix3x2.CreateScale(k) * Matrix3x2.CreateTranslation(r.X, r.Y);
+        b.Opacity = opacity;
+        var aa = DC.AntialiasMode; DC.AntialiasMode = AntialiasMode.Aliased;
+        DC.FillOpacityMask(mask, b, OpacityMaskContent.Graphics, r, null);
+        DC.AntialiasMode = aa;
     }
 
     public void DrawEmpty()

@@ -19,7 +19,10 @@ public sealed class Drift
     public int Version = 1, GeoVersion; public int VisHash;
     public ID2D1PathGeometry Geo; public bool Moving;
     public bool Fresh;
-    public void Touch() => Version++;
+    public bool Fast = true; public double GeoAt; public ID2D1GeometryRealization Fill, Stroke;
+    public void Touch() { Version++; Fast = true; }
+    public void TouchSlow() => Version++;      // slow changes (snowfall, melting): the shape is rebuilt a few times a second
+    public void DropShape() { Fill?.Dispose(); Stroke?.Dispose(); Fill = Stroke = null; Geo?.Dispose(); Geo = null; }
 }
 
 public struct Lump { public float X, Y, Vx, Vy, M, R; public bool Powder; public float Life; }
@@ -136,7 +139,7 @@ public sealed partial class World
             {
                 var d = Drifts[k];
                 Detach(d, 0, d.N, 0, 0, 0.4f);
-                d.Geo?.Dispose();
+                d.DropShape();
                 Attached.RemoveAll(o => o.On == d);
                 Drifts.Remove(k);
             }
@@ -245,7 +248,7 @@ public sealed partial class World
             if (room <= 0) continue;
             d.H[c] += area * (spread + 1 - Math.Abs(k)) / total / CW * MathF.Min(1, room * 3);
         }
-        d.Touch();
+        d.TouchSlow();
     }
 
     /// <summary>Turns columns [a,b) of a drift into loose lumps that keep the given velocity.</summary>
@@ -384,7 +387,7 @@ public sealed partial class World
             if (h[0] > edge) { float m = (h[0] - edge) * rate; h[0] -= m; EdgeDust(d, d.X - S, m); changed = true; }
             if (h[n - 1] > edge) { float m = (h[n - 1] - edge) * rate; h[n - 1] -= m; EdgeDust(d, d.X + d.Width + S, m); changed = true; }
         }
-        if (changed) d.Touch();
+        if (changed) d.TouchSlow();
     }
 
     float dust;

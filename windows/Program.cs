@@ -128,7 +128,7 @@ public static class App
         var sw = Stopwatch.StartNew();
         double last = sw.Elapsed.TotalSeconds, lastScan = -1, lastTop = 0, statAt = last; int statFrames = 0; double busy = 0;
         bool needScan = true, wasIdle = false;
-        bool stats = Flag("--stats");
+        bool stats = Flag("--stats"); int statMoving = 0, statLively = 0; double tScan = 0, tStep = 0, tBuild = 0;
         while (Running)
         {
             try
@@ -167,18 +167,18 @@ public static class App
                 else needScan = !Desktop.RefreshRects();
                 if (now - lastTop > 2) { lastTop = now; foreach (var o in Overlays) if (o.Shown) o.KeepOnTop(); }
 
-                World.Step(dt);
-                World.BuildFrame();
+                double t0 = sw.Elapsed.TotalSeconds; tScan += t0 - now; World.Step(dt); double t1 = sw.Elapsed.TotalSeconds; tStep += t1 - t0;
+                World.BuildFrame(); double t2 = sw.Elapsed.TotalSeconds; tBuild += t2 - t1;
                 int interval = World.AnyWindowMoving || World.Lively ? 1 : Math.Max(1, (int)Math.Round(primary.Mon.Hz / 60.0));
                 foreach (var o in Overlays)
                     if (o.Shown) o.Draw(World, o == primary ? interval : 0);
 
                 double end = sw.Elapsed.TotalSeconds;
-                busy += end - now; statFrames++;
+                busy += end - now; statFrames++; if (World.AnyWindowMoving) statMoving++; if (World.Lively) statLively++;
                 if (end - statAt >= 2)
                 {
                     Fps = statFrames / (end - statAt); FrameMs = busy / statFrames * 1000;
-                    if (stats) Log.Write($"fps {Fps:F1} work {FrameMs:F2} ms flakes {World.FlakeCount} lumps {World.LumpCount} drifts {World.Order.Count} sprites {World.SCount}");
+                    if (stats) Log.Write($"fps {Fps:F1} work {FrameMs:F2} ms flakes {World.FlakeCount} lumps {World.LumpCount} drifts {World.Order.Count} sprites {World.SCount} moving {statMoving} lively {statLively}  scan {tScan/statFrames*1000:F2} step {tStep/statFrames*1000:F2} build {tBuild/statFrames*1000:F2} cpu {System.Diagnostics.Process.GetCurrentProcess().TotalProcessorTime.TotalSeconds:F2}"); statMoving = statLively = 0; tScan = tStep = tBuild = 0;
                     statAt = end; statFrames = 0; busy = 0;
                 }
             }

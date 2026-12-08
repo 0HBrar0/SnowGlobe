@@ -7,3 +7,12 @@ test/*.png
 dist/
 __pycache__/
 *.blend1
+dist/
+art/raw/
+art/.venv/
+sounds/.venv/
+sounds/__pycache__/
+art/__pycache__/
+test/*.png
+mac/.build/
+mac/dist/

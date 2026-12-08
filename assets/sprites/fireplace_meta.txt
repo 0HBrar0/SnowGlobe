@@ -1,0 +1,8 @@
+# fireplace.png is 600x520. Firebox opening where the app draws flames (pixels, origin top-left).
+# The top of the opening is an arch: it is full width up to y=340, then curves in.
+# Logs sit on a grate; their tops are near y=408, the firebox floor is at y=492.
+opening=170,288,260,204
+x=170
+y=288
+w=260
+h=204

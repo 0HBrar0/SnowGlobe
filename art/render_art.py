@@ -836,7 +836,20 @@ MODES = {
     "bauble_red": lambda: make_bauble((0.7, 0.02, 0.03)), "bauble_gold": lambda: make_bauble((0.9, 0.55, 0.12)),
     "bulb_on": lambda: make_bulb(True), "bulb_off": lambda: make_bulb(False),
 }
+# More modes (sprites, icons, folders, wallpapers) live in art/modes_*.py. Each file is
+# run in this namespace, so it can use the helpers above and add entries to MODES.
+import glob
+POST = []   # callables run after the scene is built, just before rendering
+for _f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "modes_*.py"))):
+    with open(_f, encoding="utf-8") as _fh:
+        exec(compile(_fh.read(), _f, "exec"), globals())
+
+if WHAT == "list":
+    print("MODES", " ".join(sorted(MODES)))
+    sys.exit(0)
 MODES[WHAT]()
+for _p in POST:
+    _p()
 
 bpy.ops.render.render(write_still=True)
 print("WROTE", OUT)
