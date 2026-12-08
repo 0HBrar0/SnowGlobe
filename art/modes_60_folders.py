@@ -144,7 +144,7 @@ def folder_gingerbread():
     blobs("icing_top", balls, ic, voxel=0.008, fluff=0.0)
 
 
-def ice_mat(name="ice", base=(0.5, 0.75, 0.98), frost=(0.93, 0.97, 1.0), scale=7.0):
+def ice_mat(name="ice", base=(0.5, 0.75, 0.98), frost=(0.93, 0.97, 1.0), scale=16.0):
     m = principled(name, base, 0.12)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
@@ -195,6 +195,18 @@ def folder_frosted():
             rr = 0.02 + ln * 0.07
             lathe("icicle", [(rr * 0.9, 0.0), (rr, -0.01), (rr * 0.55, -ln * 0.5), (0.0, -ln)], icy, segs=12, loc=(x, -0.045, F_FRONT - 0.01), sharp=180)
             x += random.uniform(0.06, 0.11)
+        # a raised ice crystal on the flap
+        fm = toy("flake_ice", (0.93, 0.97, 1.0), 0.25, 0.6)
+        c = Vector((0.0, -0.035, 0.25))
+        for k in range(6):
+            a = math.tau * k / 6 + math.pi / 2
+            d = Vector((math.cos(a), 0, math.sin(a)))
+            tube("fl_arm", [c, c + d * 0.17], 0.016, fm, segs=8, sub=1)
+            for (u, ln) in ((0.5, 0.065), (0.76, 0.045)):
+                for sg in (-1, 1):
+                    b = Vector((math.cos(a + sg * math.pi / 3), 0, math.sin(a + sg * math.pi / 3)))
+                    tube("fl_barb", [c + d * 0.17 * u, c + d * 0.17 * u + b * ln], 0.012, fm, segs=6, sub=1)
+        ball("fl_hub", (0.03, 0.02, 0.03), tuple(c), fm, segs=12)
 
     folder_front(front, extra=deco)
     ty = flap_top_y()

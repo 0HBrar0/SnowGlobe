@@ -9,19 +9,18 @@ How it works
   - Asset names, sizes and margins are in the table at the top of `build.py`.
 - `pack_icons.py` makes the .ico / .icns / tray / menu-bar files (`build.py icons`), `pack_folders.py` the folder .ico files.
 - `make_frost.py <out.png>` generates the frost texture (numpy + Pillow, not Blender).
-- Wallpapers: `SG_WALL_RES=3840x2160 build.py render wall_cabin_night wall_snowy_forest wall_fireside 160` (native 4K).
+- Wallpapers: `SG_WALL_RES=3840x2160 build.py render wall_cabin_night wall_snowy_forest wall_fireside 160` (native 4K, about 3 min each).
+- `art/raw/` holds the full-size renders and review sheets (`_*.png`); it is safe to delete.
 
-State (2026-12-07)
-- All modes are written and have had at least one reviewed draft render.
-- Final pass running: every sprite at full samples, then the three wallpapers at native 4K. Log: `art/raw/_final.log`.
+State (2026-12-07): everything in the brief is rendered at final quality, packed and size-checked.
 
-Done and reviewed
-- A icons: icon_1024 copy, icon_small_256, SnowGlobe.ico, SnowGlobe.icns, tray_*.png, tray.ico, menubar_template(.png, @2x)
-  (re-run `build.py icons` after the final icon_small render)
-- B drafts approved: presents x4, snowball, snowman hat/scarf/face/arm, plough, santa, fireplace (+meta), tree, ornaments x10
-- C drafts approved: six folders (PNG); .ico packing left
-- 15: leaves x3, petal, frost.png
-- D drafts approved: cabin_night, snowy_forest, fireside
+Done
+- A icons: icon_1024, icon_small_256, SnowGlobe.ico, SnowGlobe.icns, tray_16..64.png, tray.ico, menubar_template(.png, @2x)
+- B sprites: santa, present_red/green/gold/open, snowman_hat/scarf/face/arm, snowball, plough, fireplace (+ fireplace_meta.txt),
+  tree, orn_* x10, leaf_1..3, petal, frost
+- C folders: snowy, gift, gingerbread, frosted, sweater, cabin (PNG + ICO)
+- D wallpapers: cabin_night, snowy_forest, fireside (native 3840x2160 JPG + 480x270 thumbs)
 
 Left
-- Check the final renders, pack folder .ico files, re-pack icons, final size check of every file.
+- Nothing required. Possible polish if wanted: a shaded (not flat) moon rim, a less cloud-like frost pattern on the frosted
+  folder, real fur on the reindeer, a more varied maple leaf.
