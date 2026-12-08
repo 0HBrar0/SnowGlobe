@@ -74,6 +74,7 @@ public sealed partial class World
         float area = (float)Area.W * Area.H / (S * S) / (1707f * 960f);
         int n = Cfg.Snowfall switch { 0 => 260, 1 => 620, _ => 1300 };
         if (BuryActive) n = 2600;
+        else if (GlobeSwirl > 0) n += (int)(1500 * MathF.Min(1, GlobeSwirl / 1.2f));   // a shaken globe is full of snow
         return (int)(n * Math.Clamp(area, 0.5f, 4f));
     }
 
@@ -515,9 +516,22 @@ public sealed partial class World
 
     // ------------------------------------------------------------------ cursor play
     float lastCx, lastCy; public double CursorStill;
+    // test only: a scripted cursor, so play can be checked without touching the real mouse
+    public List<(double t, float x, float y, bool key)> FakePath; public double FakeStart; public bool FakeKey;
+    POINT FakePoint(POINT real)
+    {
+        double t = Time - FakeStart; var path = FakePath;
+        if (t >= path[^1].t) { FakePath = null; FakeKey = false; return real; }
+        int i = 0; while (i < path.Count - 2 && path[i + 1].t <= t) i++;
+        var a = path[i]; var b = path[i + 1];
+        float k = (float)Math.Clamp((t - a.t) / Math.Max(1e-3, b.t - a.t), 0, 1);
+        FakeKey = a.key;
+        return new POINT { X = (int)(a.x + (b.x - a.x) * k), Y = (int)(a.y + (b.y - a.y) * k) };
+    }
     void UpdateCursor(float dt)
     {
         N.GetCursorPos(out POINT p);
+        if (FakePath != null) p = FakePoint(p);
         if (!hasCursor) { lastCx = p.X; lastCy = p.Y; hasCursor = true; }
         float vx = (p.X - lastCx) / dt, vy = (p.Y - lastCy) / dt;
         CursorVx += (vx - CursorVx) * 0.5f; CursorVy += (vy - CursorVy) * 0.5f;

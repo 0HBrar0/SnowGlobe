@@ -219,9 +219,11 @@ public sealed partial class World
     Thing rolling; double lastRollSound;
     int SnowKey => Cfg.SnowballKey == "Ctrl" ? 0x11 : Cfg.SnowballKey == "Alt" ? 0x12 : 0x10;
 
+    bool SnowHeld => FakeKey || N.KeyDown(SnowKey);
+
     bool SnowballTick(Drift d, float x, float y, float vx, float vy)
     {
-        if (!N.KeyDown(SnowKey)) return false;
+        if (!SnowHeld) return false;
         float lx = x - d.X;
         if (lx < 0 || lx > d.Width || !Visible(d, lx)) return true;
         if (rolling == null)
@@ -247,7 +249,7 @@ public sealed partial class World
 
     void SnowballStep(float dt)
     {
-        if (rolling != null && !N.KeyDown(SnowKey))
+        if (rolling != null && !SnowHeld)
         {
             var b = rolling; rolling = null; b.Rolling = false;
             Thing under = null;
@@ -426,7 +428,7 @@ public sealed partial class World
     }
 
     // =========================================================== frozen screen
-    bool frostOn; float frostGrow, frostFade = 1; float[] frost; const int FW = 192, FH = 108; uint[] frostPx; bool frostDirty;
+    bool frostOn; float frostGrow, frostFade = 1; float[] frost, scraped; const int FW = 320, FH = 180; uint[] frostPx; bool frostDirty;
     ID2D1Bitmap1 frostBmp; double lastScrape;
 
     static float Soft(float x, float y)
@@ -439,7 +441,8 @@ public sealed partial class World
 
     void StartFreeze()
     {
-        frost ??= new float[FW * FH]; frostPx ??= new uint[FW * FH];
+        frost ??= new float[FW * FH]; scraped ??= new float[FW * FH]; frostPx ??= new uint[FW * FH];
+        Array.Clear(frost); Array.Clear(scraped);
         frostOn = true; frostGrow = 0; frostFade = 1; frostDirty = true;
         Sound("freeze", 0.7f, 0);
     }
@@ -457,10 +460,10 @@ public sealed partial class World
                 for (int x = 0; x < FW; x++)
                 {
                     float ex = MathF.Min(x, FW - 1 - x) / (FW * 0.5f), ey = MathF.Min(y, FH - 1 - y) / (FH * 0.5f);
-                    float edge = MathF.Min(ex, ey) + (Soft(x / 9f, y / 9f) - 0.5f) * 0.5f + (Soft(x / 3f + 40, y / 3f) - 0.5f) * 0.14f;
-                    float want = Math.Clamp((frostGrow * 1.5f - edge) * 4, 0, 1) * (0.8f + 0.2f * Soft(x / 2.5f, y / 2.5f + 77));
+                    float edge = MathF.Min(ex, ey) + (Soft(x / 15f, y / 15f) - 0.5f) * 0.5f + (Soft(x / 5f + 40, y / 5f) - 0.5f) * 0.14f;
+                    float want = Math.Clamp((frostGrow * 1.5f - edge) * 4, 0, 1) * (0.82f + 0.18f * Soft(x / 6f, y / 6f + 77));
                     int i = y * FW + x;
-                    if (want > frost[i] && frost[i] >= 0) frost[i] = want;
+                    if (want > frost[i]) frost[i] = want;
                 }
             frostDirty = true;
         }
@@ -468,7 +471,7 @@ public sealed partial class World
         float speed = MathF.Abs(CursorVx) + MathF.Abs(CursorVy);
         if (speed > 20 * S && frostFade == 1 && m.Has((int)CursorX, (int)CursorY))
         {
-            float fx = (CursorX - m.L) / m.W * FW, fy = (CursorY - m.T) / m.H * FH, r = 3.2f;
+            float fx = (CursorX - m.L) / m.W * FW, fy = (CursorY - m.T) / m.H * FH, r = 6.5f;
             bool any = false;
             for (int y = (int)(fy - r); y <= fy + r; y++)
                 for (int x = (int)(fx - r); x <= fx + r; x++)
@@ -477,8 +480,8 @@ public sealed partial class World
                     float d = MathF.Sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy));
                     if (d > r) continue;
                     int i = y * FW + x;
-                    if (frost[i] > 0.05f) any = true;
-                    frost[i] = -1;                                   // scraped: stays clear
+                    float k = 1 - d / r; k = MathF.Min(1, k * 2.2f);        // soft rim, clear middle
+                    if (k > scraped[i]) { if (frost[i] > 0.05f) any = true; scraped[i] = k; }   // scraped: stays clear
                 }
             if (any) { frostDirty = true; lastScrape = Time; if (R01() < 0.3f) AddPuff(CursorX, CursorY, RR(-40, 40) * S, RR(10, 80) * S, RR(2, 4) * S, 0.5f); }
         }
@@ -493,7 +496,7 @@ public sealed partial class World
             frostDirty = false;
             for (int i = 0; i < frost.Length; i++)
             {
-                float a = MathF.Max(0, frost[i]) * 0.86f;
+                float a = frost[i] * (1 - scraped[i]) * 0.86f;
                 uint A = (uint)(a * 255), R = (uint)(a * 226), G = (uint)(a * 240), B = (uint)(a * 255);
                 frostPx[i] = (A << 24) | (R << 16) | (G << 8) | B;
             }
@@ -735,6 +738,32 @@ public sealed partial class World
                     {
                         Cfg.Ornaments.Add(new Ornament { Kind = "orn_star", X = 0.5f, Y = 0.07f });
                         for (int k = 0; k < 12; k++) { float fy = 0.22f + k * 0.055f; Cfg.Ornaments.Add(new Ornament { Kind = palette[k % palette.Length], X = 0.5f + (Hash(k, 5) - 0.5f) * fy * 0.75f, Y = fy }); }
+                    }
+                    break;
+                case "roll":                                             // test: a scripted cursor rolls three balls into a snowman
+                    {
+                        var d = Order.Find(x => !x.IsBar && x.Vis.Count > 0);
+                        if (d == null) break;
+                        float y = d.Y - 5 * S, up = d.Y - 120 * S, W0 = d.Width;
+                        var p = new List<(double, float, float, bool)>();
+                        double t = 0;
+                        foreach (var (from, to) in new[] { (0.30f, 0.52f), (0.74f, 0.52f), (0.08f, 0.52f) })
+                        {
+                            p.Add((t, d.X + W0 * from, up, false)); t += 0.3;
+                            p.Add((t, d.X + W0 * from, y, true)); t += 1.3;
+                            p.Add((t, d.X + W0 * to, y, true)); t += 0.15;
+                            p.Add((t, d.X + W0 * to, y, false)); t += 0.35;
+                            p.Add((t, d.X + W0 * to, up, false)); t += 0.2;
+                        }
+                        p.Add((t, d.X + W0 * 0.5f, up, false));
+                        FakePath = p; FakeStart = Time;
+                    }
+                    break;
+                case "scrape":                                           // test: a scripted cursor scrapes the frost
+                    {
+                        var m = Primary.Rc; var p = new List<(double, float, float, bool)>();
+                        for (int k = 0; k <= 12; k++) p.Add((k * 0.25, m.L + m.W * (0.12f + 0.04f * k), m.T + m.H * (k % 2 == 0 ? 0.55f : 0.8f), false));
+                        FakePath = p; FakeStart = Time;
                     }
                     break;
                 case "snowman":                                          // test: a finished snowman and a loose ball

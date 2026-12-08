@@ -71,6 +71,7 @@ public static class App
                 if (k == "fire") Cfg.Fireplace = true; else if (k == "lights") Cfg.FairyLights = true; else if (k == "music") Cfg.LightsToMusic = true;
                 else if (k == "tree") Cfg.Tree = true; else if (k == "nosanta") Cfg.SantaVisits = false; else if (k == "heavy") Cfg.Snowfall = 2;
                 else if (k.StartsWith("weather=")) Cfg.Weather = k.Substring(8);
+                else if (k.StartsWith("city=")) { string c = k.Substring(5); new Thread(() => { Thread.Sleep(2500); World.SetCity(c); Thread.Sleep(5000); Log.Write("city test: " + Cfg.City + " -> " + World.CityNow + " / " + World.WeatherKind + " note " + World.CityNote); }) { IsBackground = true }.Start(); }
             }
         }
         if (Opt("--do") is string todo)
